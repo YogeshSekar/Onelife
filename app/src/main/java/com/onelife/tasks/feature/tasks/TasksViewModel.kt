@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.onelife.tasks.core.database.migration.LegacyDataException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -18,6 +19,7 @@ sealed interface TasksUiState {
     data class Error(val message: String) : TasksUiState
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TasksViewModel(private val repository: TaskRepository) : ViewModel() {
     private val retrySignal = MutableStateFlow(0)
     val uiState: StateFlow<TasksUiState> = retrySignal.flatMapLatest {

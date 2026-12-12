@@ -1,5 +1,6 @@
 package com.onelife.tasks.feature.tasks
 
+import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -105,6 +106,31 @@ class TaskRepositoryTest {
         assertEquals(1, reads)
         assertEquals(1, database.taskDao().getAll().size)
         assertEquals("Original", database.taskDao().getById("same")!!.title)
+    }
+
+    @Test fun importedTasksSurviveDatabaseReopenWithoutReadingLegacyAgain() = runBlocking {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val databaseName = "test-${UUID.randomUUID()}.db"
+        var reads = 0
+        val source = LegacyTaskSource {
+            reads++
+            """[{"id":"kept","title":"From old app","notes":"saved","done":true}]"""
+        }
+        val firstDatabase = Room.databaseBuilder(context, OneLifeDatabase::class.java, databaseName).build()
+        try {
+            TaskRepository(firstDatabase, source).ensureReady()
+        } finally { firstDatabase.close() }
+        val reopenedDatabase = Room.databaseBuilder(context, OneLifeDatabase::class.java, databaseName).build()
+        try {
+            assertEquals(
+                listOf(Task("kept", "From old app", "saved", true)),
+                TaskRepository(reopenedDatabase, source).tasks.first()
+            )
+            assertEquals(1, reads)
+        } finally {
+            reopenedDatabase.close()
+            context.deleteDatabase(databaseName)
+        }
     }
 
     @Test fun malformedDataDoesNotWriteMarkerOrTasksAndCanBeRetried() = runBlocking {

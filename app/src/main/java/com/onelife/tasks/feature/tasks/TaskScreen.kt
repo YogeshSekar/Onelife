@@ -37,7 +37,9 @@ fun TaskScreen(model: TasksViewModel) {
             Text("one life", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             Text("Make room for what matters.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(28.dp))
-            Text("$remaining remaining · ${tasks.count { it.done }} completed", style = MaterialTheme.typography.titleMedium)
+            if (uiState is TasksUiState.Ready) {
+                Text("$remaining remaining · ${tasks.count { it.done }} completed", style = MaterialTheme.typography.titleMedium)
+            }
             Spacer(Modifier.height(12.dp))
             if (uiState is TasksUiState.Loading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
