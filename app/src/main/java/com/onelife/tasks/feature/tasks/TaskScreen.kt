@@ -17,7 +17,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TaskScreen(model: TasksViewModel) {
-    val tasks by model.tasks.collectAsStateWithLifecycle(initialValue = emptyList())
+    val uiState by model.uiState.collectAsStateWithLifecycle()
+    val tasks = (uiState as? TasksUiState.Ready)?.tasks.orEmpty()
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf<Task?>(null) }
     var showEditor by remember { mutableStateOf(false) }
@@ -26,7 +27,9 @@ fun TaskScreen(model: TasksViewModel) {
 
     Scaffold(
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { editing = null; showEditor = true }) { Text("Add task") }
+            if (uiState is TasksUiState.Ready) {
+                ExtendedFloatingActionButton(onClick = { editing = null; showEditor = true }) { Text("Add task") }
+            }
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
@@ -36,7 +39,14 @@ fun TaskScreen(model: TasksViewModel) {
             Spacer(Modifier.height(28.dp))
             Text("$remaining remaining · ${tasks.count { it.done }} completed", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
-            if (tasks.isEmpty()) {
+            if (uiState is TasksUiState.Loading) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if (uiState is TasksUiState.Error) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text((uiState as TasksUiState.Error).message)
+                    TextButton(onClick = model::retry) { Text("Retry") }
+                }
+            } else if (tasks.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("A fresh start. Add your first task.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
